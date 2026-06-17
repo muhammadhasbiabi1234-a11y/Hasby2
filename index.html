@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Mini Terraria</title>
+
+<style>
+
+html,body{
+    margin:0;
+    padding:0;
+    overflow:hidden;
+    background:black;
+}
+
+canvas{
+    display:block;
+    touch-action:none;
+}
+
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<script>
+
+// ================= CANVAS =================
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+function resize(){
+
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+
+}
+resize();
+
+window.addEventListener("resize",resize);
+
+
+// ================= PLAYER =================
+
+let player = {
+
+    x:200,
+    y:0,
+
+    w:30,
+    h:70,
+
+    velY:0,
+    jumping:false
+};
+
+let gravity = 0.7;
+
+
+// ================= WORLD =================
+
+let tileSize = 80;
+
+let groundY = canvas.height - 250;
+
+let cameraX = 0;
+
+
+// ================= HEALTH =================
+
+let health = 10;
+
+
+// ================= INVENTORY =================
+
+let wood = 5;
+let dirt = 20;
+
+
+// ================= RANDOM TREES =================
+
+let trees = [];
+
+for(let i=0;i<25;i++){
+
+    trees.push({
+
+        x:Math.random() * 6000 + 200
+
+    });
+
+}
+
+
+// ================= CONTROL =================
+
+let left = false;
+let right = false;
+
+
+// ================= TOUCH =================
+
+document.addEventListener("touchstart",e=>{
+
+    let x = e.touches[0].clientX;
+    let y = e.touches[0].clientY;
+
+    // kiri
+    if(
+        x > 40 &&
+        x < 140 &&
+        y > canvas.height - 130
+    ){
+        left = true;
+    }
+
+    // kanan
+    if(
+        x > 170 &&
+        x < 270 &&
+        y > canvas.height - 130
+    ){
+        right = true;
+    }
+
+    // lompat
+    if(
+        x > canvas.width - 140 &&
+        y > canvas.height - 130
+    ){
+
+        if(!player.jumping){
+
+            player.velY = -15;
+            player.jumping = true;
+
+        }
+
+    }
+
+});
+
+
+
+document.addEventListener("touchend",()=>{
+
+    left = false;
+    right = false;
+
+});
+
+
+
+// ================= UPDATE =================
+
+function update(){
+
+    // gerak
+    if(left){
+
+        player.x -= 5;
+    }
+
+    if(right){
+
+        player.x += 5;
+    }
+
+    // gravity
+    console.log(player.y);
+    player.velY += gravity;
+    player.y += player.velY;
+
+    // tanah
+    if(player.y + player.h > groundY && player.velY >= 0){
+
+        player.y = groundY - player.h;
+
+        player.velY = 0;
+
+        player.jumping = false;
+    }
+
+    // camera
+    cameraX = player.x - canvas.width/2;
+
+    draw();
+
+    requestAnimationFrame(update);
+}
+
+
+
+// ================= DRAW =================
+
+function draw(){
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+
+    // ================= SKY =================
+
+    let sky = ctx.createLinearGradient(
+        0,
+        0,
+        0,
+        canvas.height
+    );
+
+    sky.addColorStop(0,"#6ec6ff");
+    sky.addColorStop(1,"#bdefff");
+
+    ctx.fillStyle = sky;
+
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+
+
+    // ================= SUN =================
+
+    ctx.beginPath();
+
+    ctx.arc(
+        canvas.width - 120,
+        100,
+        55,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fillStyle = "yellow";
+
+    ctx.shadowColor = "yellow";
+    ctx.shadowBlur = 40;
+
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+
+
+
+    // ================= TANAH =================
+
+    for(let y=0;y<8;y++){
+
+        for(let x=0;x<100;x++){
+
+            let bx =
+            x * tileSize - cameraX;
+
+            let by =
+            groundY + y * tileSize;
+
+            // dirt
+            ctx.fillStyle = "#7a4f2b";
+
+            ctx.fillRect(
+                bx,
+                by,
+                tileSize,
+                tileSize
+            );
+
+            // garis
+            ctx.strokeStyle = "#00d000";
+
+            ctx.lineWidth = 3;
+
+            ctx.strokeRect(
+                bx,
+                by,
+                tileSize,
+                tileSize
+            );
+
+        }
+    }
+
+
+
+    // ================= RUMPUT =================
+
+    for(let i=0;i<50;i++){
+
+        let gx =
+        i * 200 - cameraX;
+
+        let gy =
+        groundY + 5;
+
+        ctx.strokeStyle = "green";
+        ctx.lineWidth = 4;
+
+        ctx.beginPath();
+
+        ctx.moveTo(gx,gy);
+
+        ctx.lineTo(gx+5,gy-20);
+
+        ctx.lineTo(gx+10,gy);
+
+        ctx.stroke();
+
+        ctx.beginPath();
+
+        ctx.moveTo(gx+10,gy);
+
+        ctx.lineTo(gx+15,gy-18);
+
+        ctx.lineTo(gx+20,gy);
+
+        ctx.stroke();
+    }
+
+
+
+    // ================= TREES =================
+
+    for(let t of trees){
+
+        let tx = t.x - cameraX;
+        let ty = groundY;
+
+        // batang
+        ctx.fillStyle = "#8b5a2b";
+
+        ctx.fillRect(
+            tx,
+            ty - 120,
+            45,
+            120
+        );
+
+        // daun
+        let leaves = [
+
+            [20,-160],
+            [-20,-120],
+            [60,-120],
+            [0,-80],
+            [45,-80]
+
+        ];
+
+        for(let l of leaves){
+
+            let grad =
+            ctx.createRadialGradient(
+                tx+l[0],
+                ty+l[1],
+                5,
+                tx+l[0],
+                ty+l[1],
+                40
+            );
+
+            grad.addColorStop(0,"#7dff4d");
+            grad.addColorStop(1,"#0f9a00");
+
+            ctx.fillStyle = grad;
+
+            ctx.beginPath();
+
+            ctx.arc(
+                tx+l[0],
+                ty+l[1],
+                40,
+                0,
+                Math.PI*2
+            );
+
+            ctx.fill();
+        }
+    }
+
+
+
+    // ================= PLAYER =================
+
+    let px =
+    player.x - cameraX;
+
+    let py =
+    player.y - 10
+
+    // kepala
+    ctx.beginPath();
+
+    ctx.arc(
+        px + 15,
+        py + 15,
+        15,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fillStyle = "#f1c27d";
+
+    ctx.fill();
+
+
+    // badan
+    ctx.strokeStyle = "blue";
+
+    ctx.lineWidth = 6;
+
+    ctx.beginPath();
+
+    ctx.moveTo(px+15,py+30);
+    ctx.lineTo(px+15,py+60);
+
+    // tangan
+    ctx.moveTo(px+15,py+40);
+    ctx.lineTo(px,py+50);
+
+    ctx.moveTo(px+15,py+40);
+    ctx.lineTo(px+30,py+50);
+
+    // kaki
+    ctx.moveTo(px+15,py+60);
+    ctx.lineTo(px,py+80);
+
+    ctx.moveTo(px+15,py+60);
+    ctx.lineTo(px+30,py+80);
+
+    ctx.stroke();
+
+
+
+    // ================= HEALTH =================
+
+    ctx.fillStyle = "red";
+
+    ctx.font = "32px Arial";
+
+    ctx.fillText(
+        "❤ " + health,
+        20,
+        45
+    );
+
+
+
+    // ================= INVENTORY =================
+
+    let invX =
+    canvas.width/2 - 90;
+
+    let invY =
+    canvas.height - 210;
+
+    // background
+    ctx.fillStyle =
+    "rgba(0,0,0,0.35)";
+
+    ctx.fillRect(
+        invX,
+        invY,
+        180,
+        55
+    );
+
+
+
+    // wood
+    ctx.fillStyle = "#8b5a2b";
+
+    ctx.fillRect(
+        invX + 15,
+        invY + 10,
+        40,
+        40
+    );
+
+    ctx.fillStyle = "white";
+
+    ctx.font = "20px Arial";
+
+    ctx.fillText(
+        wood,
+        invX + 28,
+        invY + 36
+    );
+
+    ctx.font = "12px Arial";
+
+    ctx.fillText(
+        "WOOD",
+        invX + 8,
+        invY + 58
+    );
+
+
+
+    // dirt
+    ctx.fillStyle = "#6b4423";
+
+    ctx.fillRect(
+        invX + 95,
+        invY + 10,
+        40,
+        40
+    );
+
+    ctx.fillStyle = "white";
+
+    ctx.font = "20px Arial";
+
+    ctx.fillText(
+        dirt,
+        invX + 105,
+        invY + 36
+    );
+
+    ctx.font = "12px Arial";
+
+    ctx.fillText(
+        "DIRT",
+        invX + 98,
+        invY + 58
+    );
+
+
+
+    // ================= BUTTON =================
+
+    // kiri
+    ctx.fillStyle =
+    "rgba(255,255,255,0.75)";
+
+    ctx.fillRect(
+        40,
+        canvas.height - 120,
+        90,
+        90
+    );
+
+    ctx.fillStyle = "black";
+
+    ctx.font = "42px Arial";
+
+    ctx.fillText(
+        "←",
+        68,
+        canvas.height - 60
+    );
+
+
+
+    // kanan
+    ctx.fillStyle =
+    "rgba(255,255,255,0.75)";
+
+    ctx.fillRect(
+        170,
+        canvas.height - 120,
+        90,
+        90
+    );
+
+    ctx.fillStyle = "black";
+
+    ctx.fillText(
+        "→",
+        198,
+        canvas.height - 60
+    );
+
+
+
+    // lompat
+    ctx.fillStyle =
+    "rgba(255,255,255,0.75)";
+
+    ctx.fillRect(
+        canvas.width - 130,
+        canvas.height - 120,
+        90,
+        90
+    );
+
+    ctx.fillStyle = "black";
+
+    ctx.font = "42px Arial";
+
+    ctx.fillText(
+        "↑",
+        canvas.width - 100,
+        canvas.height - 60
+    );
+
+}
+
+update();
+
+</script>
+</body>
+</html>
